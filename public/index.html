@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Secure File Uploader</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@500;700&display=swap');
+
+    :root {
+      --green: #00e5a0;
+      --red: #ff4d6d;
+      --bg: #07090f;
+      --card: #0d1117;
+      --border: #1a2540;
+      --muted: #3d5068;
+      --text: #cdd9e5;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Rajdhani', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      background-image:
+        linear-gradient(rgba(0,229,160,.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,229,160,.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    /* ── Top bar ── */
+    .topbar {
+      width: 100%;
+      max-width: 600px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.25rem;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: .72rem;
+      color: var(--muted);
+    }
+    .topbar span { color: var(--green); }
+
+    /* ── Card ── */
+    .card {
+      width: 100%;
+      max-width: 600px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      box-shadow: 0 0 40px rgba(0,229,160,.04);
+    }
+
+    /* ── Header ── */
+    .card-header {
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .header-left { display: flex; align-items: center; gap: .75rem; }
+    .shield { font-size: 1.5rem; }
+    .card-header h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--green);
+      letter-spacing: .05em;
+      text-transform: uppercase;
+    }
+    .card-header p { font-size: .8rem; color: var(--muted); margin-top: 1px; font-family: 'Share Tech Mono', monospace; }
+    .status-dot {
+      display: flex; align-items: center; gap: .4rem;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: .7rem; color: var(--green);
+    }
+    .status-dot::before {
+      content: '';
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%,100% { opacity: 1; } 50% { opacity: .4; }
+    }
+
+    /* ── Scan badges ── */
+    .scan-badges {
+      display: flex; gap: .5rem; padding: .75rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      background: rgba(0,229,160,.02);
+    }
+    .badge {
+      display: flex; align-items: center; gap: .35rem;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: .68rem; color: var(--green);
+      background: rgba(0,229,160,.07);
+      border: 1px solid rgba(0,229,160,.18);
+      padding: .3rem .7rem; border-radius: 2px;
+    }
+    .badge-icon { font-size: .85rem; }
+
+    /* ── Body ── */
+    .card-body { padding: 1.5rem; }
+
+    /* ── Drop zone ── */
+    .drop-zone {
+      border: 1px dashed var(--border);
+      border-radius: 4px;
+      padding: 2.25rem 1rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color .2s, background .2s;
+      position: relative;
+    }
+    .drop-zone:hover, .drop-zone.drag-over {
+      border-color: var(--green);
+      background: rgba(0,229,160,.04);
+    }
+    .drop-icon { font-size: 2.2rem; margin-bottom: .75rem; }
+    .drop-zone h3 { font-size: 1rem; font-weight: 700; letter-spacing: .05em; margin-bottom: .3rem; }
+    .drop-zone p { font-size: .78rem; color: var(--muted); font-family: 'Share Tech Mono', monospace; margin-bottom: 1rem; }
+    .browse-btn {
+      padding: .45rem 1.5rem;
+      background: transparent;
+      color: var(--green);
+      border: 1px solid var(--green);
+      border-radius: 2px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: .78rem;
+      cursor: pointer;
+      letter-spacing: .08em;
+      transition: background .15s, color .15s;
+    }
+    .browse-btn:hover { background: var(--green); color: var(--bg); }
+
+    /* ── File list ── */
+    .file-list { margin-top: 1rem; display: flex; flex-direction: column; gap: .4rem; }
+    .file-chip {
+      display: flex; align-items: center; gap: .6rem;
+      background: #0b1020;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: .55rem .75rem;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: .75rem;
+    }
+    .file-chip .fname { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+    .file-chip .fsize { color: var(--muted); flex-shrink: 0; }
+    .file-chip .ftype {
+      font-size: .65rem; padding: .15rem .45rem;
+      border: 1px solid var(--border); border-radius: 2px;
+      color: var(--muted); flex-shrink: 0;
+    }
+    .file-chip .rm {
+      background: none; border: none; color: var(--muted);
+      cursor: pointer; font-size: 1rem; line-height: 1; padding: 0 .1rem;
+      flex-shrink: 0;
+    }
+    .file-chip .rm:hover { color: var(--red); }
+
+    /* ── Upload button ── */
+    .upload-btn {
+      width: 100%; margin-top: 1.25rem; padding: .8rem;
+      background: var(--green); color: var(--bg);
+      border: none; border-radius: 3px;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 1rem; font-weight: 700;
+      letter-spacing: .12em; text-transform: uppercase;
+      cursor: pointer; transition: opacity .15s, box-shadow .15s;
+    }
+    .upload-btn:not(:disabled):hover {
+      opacity: .9;
+      box-shadow: 0 0 18px rgba(0,229,160,.3);
+    }
+    .upload-btn:disabled { opacity: .25; cursor: not-allowed; }
+
+    /* ── Result card ── */
+    .result-card {
+      display: none;
+      margin-top: 1.25rem;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .result-card.show { display: block; }
+
+    .result-header {
+      display: flex; align-items: center; gap: .6rem;
+      padding: .75rem 1rem;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: .78rem; font-weight: 700; letter-spacing: .06em;
+    }
+    .result-card.success .result-header { background: rgba(0,229,160,.12); color: var(--green); border: 1px solid rgba(0,229,160,.25); border-bottom: none; }
+    .result-card.error   .result-header { background: rgba(255,77,109,.1);  color: var(--red);   border: 1px solid rgba(255,77,109,.25); border-bottom: none; }
+    .result-card.pending .result-header { background: rgba(61,80,104,.15);  color: var(--muted); border: 1px solid var(--border); border-bottom: none; }
+
+    .result-body {
+      padding: .9rem 1rem;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: .75rem;
+      line-height: 1.7;
+    }
+    .result-card.success .result-body { background: rgba(0,229,160,.05); border: 1px solid rgba(0,229,160,.25); border-top: none; }
+    .result-card.error   .result-body { background: rgba(255,77,109,.05); border: 1px solid rgba(255,77,109,.25); border-top: none; }
+    .result-card.pending .result-body { background: rgba(61,80,104,.08);  border: 1px solid var(--border); border-top: none; }
+
+    .result-row { display: flex; gap: .5rem; }
+    .result-label { color: var(--muted); min-width: 110px; flex-shrink: 0; }
+    .result-value { color: var(--text); word-break: break-all; }
+    .result-value.green { color: var(--green); }
+    .result-value.red   { color: var(--red); }
+
+    /* ── Footer ── */
+    .card-footer {
+      padding: .85rem 1.5rem;
+      border-top: 1px solid var(--border);
+      display: flex; gap: .5rem; flex-wrap: wrap;
+    }
+    .tag {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: .65rem; padding: .2rem .6rem;
+      border: 1px solid var(--border);
+      color: var(--muted); background: transparent;
+      border-radius: 2px; letter-spacing: .04em;
+    }
+
+    /* ── Spinner ── */
+    .spinner {
+      width: 12px; height: 12px;
+      border: 2px solid var(--muted);
+      border-top-color: var(--green);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <span>SYS://SECURE-UPLOAD-v1.0</span>
+  <span id="clock"></span>
+</div>
+
+<div class="card">
+  <!-- Header -->
+  <div class="card-header">
+    <div class="header-left">
+      <div class="shield">🛡️</div>
+      <div>
+        <h1>Secure File Uploader</h1>
+        <p>MIME · SIZE · ANTIVIRUS · QUARANTINE</p>
+      </div>
+    </div>
+    <div class="status-dot">ONLINE</div>
+  </div>
+
+  <!-- Scan badges -->
+  <div class="scan-badges">
+    <div class="badge"><span class="badge-icon">🦠</span> ClamAV</div>
+    <div class="badge"><span class="badge-icon">🔍</span> MIME Check</div>
+    <div class="badge"><span class="badge-icon">⚖️</span> Size Limit</div>
+    <div class="badge"><span class="badge-icon">🔒</span> Quarantine</div>
+  </div>
+
+  <!-- Body -->
+  <div class="card-body">
+    <div class="drop-zone" id="dropZone">
+      <div class="drop-icon">📁</div>
+      <h3>DROP FILES HERE</h3>
+      <p>up to 5 files · max 10MB each · jpg png gif webp pdf txt zip</p>
+      <button class="browse-btn" id="browseBtn">[ BROWSE FILES ]</button>
+    </div>
+
+    <div class="file-list" id="fileList"></div>
+
+    <button class="upload-btn" id="uploadBtn" disabled>UPLOAD &amp; SCAN</button>
+
+    <!-- Result -->
+    <div class="result-card" id="resultCard">
+      <div class="result-header" id="resultHeader"></div>
+      <div class="result-body" id="resultBody"></div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="card-footer">
+    <span class="tag">Node.js</span>
+    <span class="tag">Express</span>
+    <span class="tag">Multer</span>
+    <span class="tag">ClamAV</span>
+    <span class="tag">Helmet</span>
+    <span class="tag">Rate-Limit</span>
+  </div>
+</div>
+
+<input type="file" id="fileInput" multiple style="display:none"
+  accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.txt,.zip">
+
+<script>
+  // Clock
+  function tick() {
+    document.getElementById('clock').textContent = new Date().toISOString().replace('T',' ').slice(0,19) + ' UTC';
+  }
+  tick(); setInterval(tick, 1000);
+
+  const fileInput  = document.getElementById('fileInput');
+  const browseBtn  = document.getElementById('browseBtn');
+  const dropZone   = document.getElementById('dropZone');
+  const fileList   = document.getElementById('fileList');
+  const uploadBtn  = document.getElementById('uploadBtn');
+  const resultCard = document.getElementById('resultCard');
+  const resultHdr  = document.getElementById('resultHeader');
+  const resultBody = document.getElementById('resultBody');
+
+  const ALLOWED_MIME = new Set([
+    'image/jpeg','image/png','image/gif','image/webp',
+    'application/pdf','text/plain','application/zip','application/x-zip-compressed'
+  ]);
+  const MAX_BYTES = 10 * 1024 * 1024;
+
+  let files = [];
+
+  browseBtn.addEventListener('click', function(e) { e.stopPropagation(); fileInput.click(); });
+  dropZone.addEventListener('click', function() { fileInput.click(); });
+  fileInput.addEventListener('change', function() { Array.from(fileInput.files).forEach(addFile); fileInput.value=''; });
+  dropZone.addEventListener('dragover',  function(e) { e.preventDefault(); dropZone.classList.add('drag-over'); });
+  dropZone.addEventListener('dragleave', function()  { dropZone.classList.remove('drag-over'); });
+  dropZone.addEventListener('drop', function(e) {
+    e.preventDefault(); dropZone.classList.remove('drag-over');
+    Array.from(e.dataTransfer.files).forEach(addFile);
+  });
+
+  function addFile(f) {
+    if (files.length >= 5) { showError('MAX FILES REACHED', 'Only 5 files allowed per upload.'); return; }
+    if (files.find(x => x.name===f.name && x.size===f.size)) return;
+    if (!ALLOWED_MIME.has(f.type)) { showError('INVALID FILE TYPE', '"' + f.name + '" — type ' + (f.type||'unknown') + ' is not permitted.'); return; }
+    if (f.size > MAX_BYTES) { showError('FILE TOO LARGE', '"' + f.name + '" is ' + (f.size/1024/1024).toFixed(1) + 'MB — limit is 10MB.'); return; }
+    files.push(f);
+    renderFileList();
+  }
+
+  function renderFileList() {
+    fileList.innerHTML = '';
+    files.forEach(function(f, i) {
+      var chip = document.createElement('div'); chip.className = 'file-chip';
+      var icon = document.createElement('span'); icon.textContent = '📄';
+      var nm = document.createElement('span'); nm.className = 'fname'; nm.textContent = f.name;
+      var sz = document.createElement('span'); sz.className = 'fsize'; sz.textContent = (f.size/1024).toFixed(1)+'KB';
+      var tp = document.createElement('span'); tp.className = 'ftype'; tp.textContent = f.type.split('/')[1].toUpperCase();
+      var rm = document.createElement('button'); rm.className = 'rm'; rm.textContent = '✕';
+      rm.addEventListener('click', function() { files.splice(i,1); renderFileList(); });
+      chip.append(icon, nm, sz, tp, rm);
+      fileList.appendChild(chip);
+    });
+    uploadBtn.disabled = files.length === 0;
+  }
+
+  function showError(title, msg) {
+    resultCard.className = 'result-card error show';
+    resultHdr.innerHTML = '✗ &nbsp;' + title;
+    resultBody.innerHTML = '<div class="result-row"><span class="result-value red">' + msg + '</span></div>';
+  }
+
+  function showPending() {
+    resultCard.className = 'result-card pending show';
+    resultHdr.innerHTML = '<div class="spinner"></div> &nbsp;SCANNING...';
+    resultBody.innerHTML = '<div class="result-row"><span class="result-value">Uploading and running antivirus scan — please wait.</span></div>';
+  }
+
+  function showSuccess(data) {
+    var f = data.file || {};
+    resultCard.className = 'result-card success show';
+    resultHdr.innerHTML = '✓ &nbsp;SCAN PASSED — FILE ACCEPTED';
+    resultBody.innerHTML =
+      row('STATUS',       '<span class="green">CLEAN</span>') +
+      row('ORIGINAL NAME', esc(f.originalName || '—')) +
+      row('SAVED AS',      esc(f.savedAs || '—')) +
+      row('MIME TYPE',     esc(f.mimeType || '—')) +
+      row('SIZE',          f.sizeBytes ? (f.sizeBytes/1024).toFixed(1)+' KB' : '—') +
+      row('TIMESTAMP',     esc(f.uploadedAt || new Date().toISOString()));
+  }
+
+  function showSuccessMulti(data) {
+    resultCard.className = 'result-card success show';
+    var rejected = (data.results||[]).filter(function(r){return r.status!=='accepted';});
+    resultHdr.innerHTML = rejected.length
+      ? '⚠ &nbsp;PARTIAL UPLOAD — ' + rejected.length + ' FILE(S) REJECTED'
+      : '✓ &nbsp;ALL FILES ACCEPTED';
+    var html = '';
+    (data.results||[]).forEach(function(r) {
+      html += '<div style="margin-bottom:.6rem;padding-bottom:.6rem;border-bottom:1px solid rgba(255,255,255,.05)">';
+      html += row('FILE', esc(r.originalName));
+      html += row('STATUS', r.status==='accepted'
+        ? '<span class="green">CLEAN · ACCEPTED</span>'
+        : '<span class="red">REJECTED — ' + esc(r.reason||'') + '</span>');
+      if (r.savedAs) html += row('SAVED AS', esc(r.savedAs));
+      html += '</div>';
+    });
+    resultBody.innerHTML = html;
+  }
+
+  function showInfected(data) {
+    resultCard.className = 'result-card error show';
+    resultHdr.innerHTML = '⚠ &nbsp;THREAT DETECTED — FILE QUARANTINED';
+    resultBody.innerHTML =
+      row('STATUS', '<span class="red">INFECTED</span>') +
+      row('ACTION', '<span class="red">QUARANTINED — NOT SAVED</span>') +
+      row('THREATS', esc((data.viruses||[]).join(', ') || 'Unknown'));
+  }
+
+  function row(label, val) {
+    return '<div class="result-row"><span class="result-label">' + label + '</span><span class="result-value">' + val + '</span></div>';
+  }
+  function esc(s) {
+    var d = document.createElement('div');
+    d.appendChild(document.createTextNode(String(s)));
+    return d.innerHTML;
+  }
+
+  uploadBtn.addEventListener('click', async function() {
+    if (!files.length) return;
+    uploadBtn.disabled = true;
+    showPending();
+
+    var fd = new FormData();
+    var single   = files.length === 1;
+    var endpoint = single ? '/api/upload' : '/api/upload/multiple';
+    var field    = single ? 'file' : 'files';
+    files.forEach(function(f) { fd.append(field, f); });
+
+    try {
+      var res  = await fetch(endpoint, { method: 'POST', body: fd });
+      var text = await res.text();
+      var data;
+      try { data = JSON.parse(text); } catch(e) { throw new Error('Server error: ' + text); }
+
+      if (res.status === 422) { showInfected(data); }
+      else if (res.ok && single) { showSuccess(data); files=[]; renderFileList(); }
+      else if (res.ok) { showSuccessMulti(data); files=[]; renderFileList(); }
+      else { showError('UPLOAD FAILED', data.error || JSON.stringify(data)); }
+    } catch(err) {
+      showError('CONNECTION ERROR', err.message);
+    }
+
+    uploadBtn.disabled = files.length === 0;
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+version: '3.8'
+
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - CLAMAV_ENABLED=true
+      - CLAMAV_HOST=clamav
+      - CLAMAV_PORT=3310
+      - MAX_FILE_SIZE_MB=10
+      - UPLOAD_DIR=/app/uploads
+      - QUARANTINE_DIR=/app/quarantine
+      - LOG_DIR=/app/logs
+    volumes:
+      - uploads:/app/uploads
+      - quarantine:/app/quarantine
+      - logs:/app/logs
+    depends_on:
+      clamav:
+        condition: service_healthy
+    restart: unless-stopped
+
+  clamav:
+    image: clamav/clamav:latest
+    ports:
+      - "3310:3310"
+    volumes:
+      - clamav_db:/var/lib/clamav
+    healthcheck:
+      test: ["CMD", "clamdscan", "--ping", "3"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+    restart: unless-stopped
+
+volumes:
+  uploads:
+  quarantine:
+  logs:
+  clamav_db:
